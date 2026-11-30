@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createOrderApi } from '@/api/order'
@@ -8,6 +8,31 @@ import { useCartStore } from '@/stores/cart'
 const router = useRouter()
 const cart = useCartStore()
 const submitting = ref(false)
+const qtyUpdating = ref<number | null>(null)
+
+onMounted(() => {
+  cart.loadCart()
+})
+
+async function onQtyChange(productId: number, qty: number | undefined) {
+  const next = qty || 1
+  qtyUpdating.value = productId
+  try {
+    await cart.updateQty(productId, next)
+  } catch {
+    await cart.loadCart()
+  } finally {
+    qtyUpdating.value = null
+  }
+}
+
+async function onRemove(productId: number) {
+  try {
+    await cart.removeItem(productId)
+  } catch {
+    await cart.loadCart()
+  }
+}
 
 async function submitOrder() {
   if (!cart.items.length) {
@@ -31,7 +56,7 @@ async function submitOrder() {
   try {
     const { data } = await createOrderApi({ items: cart.toOrderItems() })
     ElMessage.success(`下单成功：${data.data.orderNo}`)
-    cart.clear()
+    await cart.clear()
     router.push('/orders')
   } finally {
     submitting.value = false
@@ -41,9 +66,9 @@ async function submitOrder() {
 
 <template>
   <div>
-    <el-card shadow="never">
+    <el-card shadow="never" v-loading="cart.loading">
       <div class="toolbar">
-        <span class="hint">可将多个商品加入购物车后一次性下单（多明细）。</span>
+        <span class="hint">购物车数据在服务端；改数量会立刻同步并更新角标。</span>
         <div class="actions">
           <el-button @click="router.push('/products')">继续选购</el-button>
           <el-button
@@ -70,19 +95,20 @@ async function submitOrder() {
               :max="Math.max(row.stock, 1)"
               :step="1"
               size="small"
-              @update:model-value="(v: number | undefined) => cart.updateQty(row.productId, v || 1)"
+              :disabled="qtyUpdating === row.productId"
+              @update:model-value="(v: number | undefined) => onQtyChange(row.productId, v)"
             />
           </template>
         </el-table-column>
         <el-table-column prop="stock" label="库存" width="80" align="center" />
         <el-table-column label="小计" width="110">
           <template #default="{ row }">
-            ¥{{ (row.price * row.qty).toFixed(2) }}
+            ¥{{ (Number(row.price) * row.qty).toFixed(2) }}
           </template>
         </el-table-column>
         <el-table-column label="操作" width="90" align="center">
           <template #default="{ row }">
-            <el-button type="danger" link @click="cart.removeItem(row.productId)">
+            <el-button type="danger" link @click="onRemove(row.productId)">
               移除
             </el-button>
           </template>

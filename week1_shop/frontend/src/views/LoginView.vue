@@ -30,6 +30,7 @@ async function onSubmit() {
     auth.setAuth(data.data)
     ElMessage.success('登录成功')
     // 动态路由在 beforeEach 里根据 menus 注册
+    // 角标由 AdminLayout onMounted → refreshCount 拉一次即可
     const redirect = (route.query.redirect as string) || auth.homePath
     router.replace(redirect)
   } finally {

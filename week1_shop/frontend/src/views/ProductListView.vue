@@ -183,19 +183,16 @@ function assertCanBuy() {
   return true
 }
 
-/** 加入购物车，支持多商品再统一结算 */
-function addToCart() {
+/** 加入购物车：立刻调后端，角标随返回值更新 */
+async function addToCart() {
   if (!detail.value || !assertCanBuy()) return
-  cart.addItem({
-    productId: detail.value.id,
-    name: detail.value.name,
-    price: Number(detail.value.price),
-    stock: detail.value.stock,
-    qty: orderQty.value,
-    coverUrl: detail.value.coverUrl,
-  })
-  ElMessage.success(`已加入购物车：${detail.value.name} × ${orderQty.value}`)
-  detailVisible.value = false
+  try {
+    await cart.addItem(detail.value.id, orderQty.value)
+    ElMessage.success(`已加入购物车：${detail.value.name} × ${orderQty.value}`)
+    detailVisible.value = false
+  } catch {
+    // 错误由 request 拦截器提示
+  }
 }
 
 /** 立即下单：仍支持单商品一键下单 */

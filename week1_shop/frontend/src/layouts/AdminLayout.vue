@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Box,
@@ -60,6 +60,13 @@ function logout() {
   logoutAndResetRouter()
   router.push('/login')
 }
+
+// 刷新页面后本地角标为空，进布局再拉一次
+onMounted(() => {
+  if (auth.isLogin) {
+    cart.refreshCount()
+  }
+})
 </script>
 
 <template>

@@ -64,9 +64,9 @@ export function logoutAndResetRouter() {
   const auth = useAuthStore()
   removeDynamicRoutes(router)
   auth.clearAuth()
-  // 退出时清空购物车（动态 import 避免循环依赖问题）
+  // 退出只清本地角标；库里购物车保留给下次登录
   import('@/stores/cart').then(({ useCartStore }) => {
-    useCartStore().clear()
+    useCartStore().resetLocal()
   })
 }
 

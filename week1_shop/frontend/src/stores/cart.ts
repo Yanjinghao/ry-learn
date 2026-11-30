@@ -1,93 +1,93 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
+import {
+  addCartApi,
+  clearCartApi,
+  fetchCartApi,
+  fetchCartCountApi,
+  removeCartItemApi,
+  updateCartQtyApi,
+  type CartItemVO,
+} from '@/api/cart'
 
-const CART_KEY = 'shop_cart'
-
-export interface CartItem {
-  productId: number
-  name: string
-  price: number
-  stock: number
-  qty: number
-  coverUrl?: string | null
-}
-
-function loadCart(): CartItem[] {
-  const raw = localStorage.getItem(CART_KEY)
-  if (!raw) return []
-  try {
-    return JSON.parse(raw) as CartItem[]
-  } catch {
-    return []
-  }
-}
-
+/** MySQL 购物车：界面字段不变，数据走后端接口 */
 export const useCartStore = defineStore('cart', () => {
-  const items = ref<CartItem[]>(loadCart())
+  const items = ref<CartItemVO[]>([])
+  const totalCount = ref(0)
+  const totalAmountNum = ref(0)
+  const loading = ref(false)
 
-  const totalCount = computed(() =>
-    items.value.reduce((sum, it) => sum + it.qty, 0),
-  )
+  const totalAmount = computed(() => Number(totalAmountNum.value) || 0)
 
-  const totalAmount = computed(() =>
-    items.value.reduce((sum, it) => sum + it.price * it.qty, 0),
-  )
-
-  function persist() {
-    localStorage.setItem(CART_KEY, JSON.stringify(items.value))
+  function applyCart(data?: {
+    items?: CartItemVO[]
+    totalCount?: number
+    totalAmount?: number
+  } | null) {
+    items.value = data?.items || []
+    totalCount.value = data?.totalCount ?? 0
+    totalAmountNum.value = Number(data?.totalAmount ?? 0)
   }
 
-  /** 加入购物车；已存在则累加数量（不超过库存） */
-  function addItem(payload: {
-    productId: number
-    name: string
-    price: number
-    stock: number
-    qty: number
-    coverUrl?: string | null
-  }) {
-    const exist = items.value.find((it) => it.productId === payload.productId)
-    if (exist) {
-      const next = exist.qty + payload.qty
-      exist.qty = Math.min(next, exist.stock)
-      exist.stock = payload.stock
-      exist.price = payload.price
-      exist.name = payload.name
-    } else {
-      items.value.push({
-        productId: payload.productId,
-        name: payload.name,
-        price: payload.price,
-        stock: payload.stock,
-        qty: Math.min(payload.qty, payload.stock),
-        coverUrl: payload.coverUrl,
-      })
+  /** 登录后 / 刷新页面：只拉角标 */
+  async function refreshCount() {
+    try {
+      const { data } = await fetchCartCountApi()
+      totalCount.value = data.data ?? 0
+    } catch {
+      totalCount.value = 0
     }
-    persist()
   }
 
-  function updateQty(productId: number, qty: number) {
-    const exist = items.value.find((it) => it.productId === productId)
-    if (!exist) return
+  /** 进购物车页：拉全量 */
+  async function loadCart() {
+    loading.value = true
+    try {
+      const { data } = await fetchCartApi()
+      applyCart(data.data)
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function addItem(productId: number, qty: number) {
+    const { data } = await addCartApi({ productId, qty })
+    applyCart(data.data)
+  }
+
+  async function updateQty(productId: number, qty: number) {
     if (qty < 1) {
-      removeItem(productId)
+      await removeItem(productId)
       return
     }
-    exist.qty = Math.min(qty, exist.stock)
-    persist()
+    const { data } = await updateCartQtyApi(productId, qty)
+    applyCart(data.data)
   }
 
-  function removeItem(productId: number) {
-    items.value = items.value.filter((it) => it.productId !== productId)
-    persist()
+  async function removeItem(productId: number) {
+    const { data } = await removeCartItemApi(productId)
+    applyCart(data.data)
   }
 
-  function clear() {
+  /** 下单成功：清服务端 + 本地 */
+  async function clear() {
+    try {
+      await clearCartApi()
+    } catch {
+      // 本地仍清
+    }
     items.value = []
-    localStorage.removeItem(CART_KEY)
+    totalCount.value = 0
+    totalAmountNum.value = 0
   }
 
-  /** 提交给下单接口的 items */
+  /** 退出登录：只清本地角标，库里的车保留 */
+  function resetLocal() {
+    items.value = []
+    totalCount.value = 0
+    totalAmountNum.value = 0
+  }
+
   function toOrderItems() {
     return items.value.map((it) => ({
       productId: it.productId,
@@ -99,10 +99,14 @@ export const useCartStore = defineStore('cart', () => {
     items,
     totalCount,
     totalAmount,
+    loading,
+    refreshCount,
+    loadCart,
     addItem,
     updateQty,
     removeItem,
     clear,
+    resetLocal,
     toOrderItems,
   }
 })
