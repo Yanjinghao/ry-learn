@@ -30,6 +30,18 @@
 **验收：** 浏览器或 curl 访问 `http://127.0.0.1:8080/health` 看到 ok。
 
 ```powershell
+本机windows服务有MySQL80, 用navicat连接
+端口3306账号root密码admin
+
+用docker安装并运行redis, 容器名称叫"redis"
+docker run -d --name redis -p 6379:6379 redis:7
+之后每次先开docker桌面端, 然后启动redis
+docker start redis
+看容器列表
+docker ps
+看redis缓存
+docker exec -it redis redis-cli
+
 cd D:\workspace\ry\week1_shop\backend
 mvn spring-boot:run
 或者 mvn clean spring-boot:run
