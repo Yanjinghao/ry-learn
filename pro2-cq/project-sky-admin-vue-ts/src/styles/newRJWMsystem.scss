@@ -58,6 +58,16 @@
   }
 }
 
+//分页整体靠右
+.dashboard-container .container .pageList.el-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+  text-align: right;
+}
+
 //分页样式设置
 .el-pagination {
   .el-pagination__total {

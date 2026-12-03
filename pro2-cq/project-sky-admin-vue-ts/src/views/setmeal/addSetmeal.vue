@@ -77,8 +77,9 @@
                       </el-table-column>
                       <el-table-column prop="address"
                                        label="操作"
-                                       width="180px;"
-                                       align="center">
+                                       width="180"
+                                       align="center"
+                                       fixed="right">
                         <template slot-scope="scope">
                           <el-button type="text"
                                      size="small"

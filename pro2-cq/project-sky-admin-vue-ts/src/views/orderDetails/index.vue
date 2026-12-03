@@ -153,13 +153,14 @@
           prop="btn"
           label="操作"
           align="center"
+          fixed="right"
           :class-name="orderStatus === 0 ? 'operate' : 'otherOperate'"
-          :min-width="
+          :width="
             [2, 3, 4].includes(orderStatus)
               ? 130
               : [0].includes(orderStatus)
               ? 140
-              : 'auto'
+              : 120
           "
         >
           <template slot-scope="{ row }">
@@ -869,7 +870,7 @@ export default class extends Vue {
       }
 
       .pageList {
-        text-align: center;
+        text-align: right;
         margin-top: 30px;
       }
       //查询黑色按钮样式

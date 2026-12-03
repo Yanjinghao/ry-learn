@@ -96,7 +96,8 @@
                          label="最后操作时间" />
         <el-table-column label="操作"
                          width="250"
-                         align="center">
+                         align="center"
+                         fixed="right">
           <template slot-scope="scope">
             <el-button type="text"
                        size="small"
@@ -369,7 +370,7 @@ export default class extends Vue {
         border-bottom: 0;
       }
       .pageList {
-        text-align: center;
+        text-align: right;
         margin-top: 30px;
       }
     }

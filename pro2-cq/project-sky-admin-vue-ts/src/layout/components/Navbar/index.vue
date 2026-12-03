@@ -306,8 +306,11 @@ export default class extends Vue {
 <style lang="scss" scoped>
 .navbar {
   height: 60px;
-  // overflow: hidden;
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
   background: #ffc100;
 
   // box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
@@ -334,8 +337,10 @@ export default class extends Vue {
     float: left;
   }
   .right-menu {
-    float: right;
-
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: auto;
     margin-right: 20px;
 
     color: #333333;
@@ -408,11 +413,9 @@ export default class extends Vue {
     float: left;
   }
   .avatar-wrapper {
-    margin-top: 14px;
     margin-left: 18px;
     position: relative;
-    // vertical-align: middle;
-    float: right;
+    flex-shrink: 0;
     width: 120px;
     text-align: left;
     .user-avatar {

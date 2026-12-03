@@ -21,6 +21,6 @@ export default class extends Vue {}
 <style lang="scss" scoped>
 .app-main {
   height: calc(100% - 64px);
-  overflow-y: auto;
+  overflow: auto;
 }
 </style>

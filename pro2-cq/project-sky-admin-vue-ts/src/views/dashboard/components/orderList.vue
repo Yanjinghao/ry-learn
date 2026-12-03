@@ -99,13 +99,14 @@
             <el-table-column
               label="操作"
               align="center"
+              fixed="right"
               :class-name="dialogOrderStatus === 0 ? 'operate' : 'otherOperate'"
-              :min-width="
+              :width="
                 [2, 3].includes(dialogOrderStatus)
                   ? 130
                   : [0].includes(dialogOrderStatus)
                   ? 140
-                  : 'auto'
+                  : 120
               "
             >
               <template slot-scope="{ row }">

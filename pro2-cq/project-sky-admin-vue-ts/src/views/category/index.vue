@@ -68,7 +68,8 @@
                          label="操作时间" />
         <el-table-column label="操作"
                          width="200"
-                         align="center">
+                         align="center"
+                         fixed="right">
           <template slot-scope="scope">
             <el-button type="text"
                        size="small"
@@ -444,7 +445,7 @@ export default class extends Vue {
       }
 
       .pageList {
-        text-align: center;
+        text-align: right;
         margin-top: 30px;
       }
       //查询黑色按钮样式
