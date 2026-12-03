@@ -1,0 +1,7 @@
+# 从 GitHub 克隆的对照资料，不纳入本仓库
+heima_sky_take_out/
+sky-take-out/
+
+# 前端依赖和构建产物
+project-sky-admin-vue-ts/node_modules/
+project-sky-admin-vue-ts/dist/
