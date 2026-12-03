@@ -8,6 +8,7 @@ import com.sky.json.JacksonObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.converter.HttpMessageConverter;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -45,6 +46,7 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
      * @return
      */
     @Bean
+    @Order(1)
     public Docket docket() {
         ApiInfo apiInfo = new ApiInfoBuilder()
                 .title("外卖项目接口文档")
@@ -52,7 +54,7 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
                 .description("外卖项目接口文档")
                 .build();
         Docket docket = new Docket(DocumentationType.SWAGGER_2)
-                .groupName("管理端端口")
+                .groupName("1-管理端接口")
                 .apiInfo(apiInfo)
                 .select()
                 .apis(RequestHandlerSelectors.basePackage("com.sky.controller.admin"))
@@ -62,6 +64,7 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
     }
 
     @Bean
+    @Order(2)
     public Docket docket1() {
         ApiInfo apiInfo = new ApiInfoBuilder()
                 .title("外卖项目接口文档")
@@ -69,7 +72,7 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
                 .description("外卖项目接口文档")
                 .build();
         Docket docket = new Docket(DocumentationType.SWAGGER_2)
-                .groupName("用户端端口")
+                .groupName("2-用户端接口")
                 .apiInfo(apiInfo)
                 .select()
                 .apis(RequestHandlerSelectors.basePackage("com.sky.controller.user"))
