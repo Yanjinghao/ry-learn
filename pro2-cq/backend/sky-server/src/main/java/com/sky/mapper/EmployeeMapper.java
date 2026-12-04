@@ -7,6 +7,9 @@ import org.apache.ibatis.annotations.Select;
 import com.github.pagehelper.Page;
 import com.sky.dto.EmployeePageQueryDTO;
 
+import com.sky.annotation.AutoFill;
+import com.sky.enumeration.OperationType;
+
 @Mapper
 public interface EmployeeMapper {
 
@@ -14,6 +17,8 @@ public interface EmployeeMapper {
     Employee getByUsername(String username);
 
     // 用xml实现
+    // 插入时自动填充公共字段
+    @AutoFill(value = OperationType.INSERT)
     void insert(Employee employee);
 
     // 也可用注解实现
@@ -22,6 +27,7 @@ public interface EmployeeMapper {
 
     Page<Employee> pageQuery(EmployeePageQueryDTO employeePageQueryDTO);
 
+    @AutoFill(value = OperationType.UPDATE)
     void update(Employee employee);
 
     @Select("select * from employee where id = #{id}")
