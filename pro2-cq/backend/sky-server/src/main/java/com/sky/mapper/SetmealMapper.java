@@ -2,6 +2,14 @@ package com.sky.mapper;
 
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Param;
+import com.sky.annotation.AutoFill;
+import com.sky.entity.Setmeal;
+import com.sky.enumeration.OperationType;
+import com.sky.vo.SetmealVO;
+import com.sky.dto.SetmealPageQueryDTO;
+import com.github.pagehelper.Page;
+import java.util.List;
 
 @Mapper
 public interface SetmealMapper {
@@ -10,4 +18,17 @@ public interface SetmealMapper {
             "join setmeal s on sd.setmeal_id = s.id " +
             "where sd.dish_id = #{dishId} and s.status = 1")
     Integer countSetmealOnSaleByDishId(Long dishId);
+
+    @AutoFill(value = OperationType.INSERT)
+    void insert(Setmeal setmeal);
+
+    @AutoFill(value = OperationType.UPDATE)
+    void update(Setmeal setmeal);
+
+    Page<SetmealVO> pageQuery(SetmealPageQueryDTO setmealPageQueryDTO);
+
+    @Select("select * from setmeal where id = #{id}")
+    Setmeal getById(Long id);
+
+    void deleteByIds(@Param("ids") List<Long> ids);
 }
