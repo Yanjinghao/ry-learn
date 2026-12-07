@@ -8,6 +8,7 @@ import com.sky.enumeration.OperationType;
 import com.sky.vo.DishVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -26,4 +27,6 @@ public interface DishMapper {
     void update(Dish dish);
 
     void deleteByIds(List<Long> ids);
+
+    List<Dish> list(@Param("categoryId") Long categoryId, @Param("name") String name);
 }
