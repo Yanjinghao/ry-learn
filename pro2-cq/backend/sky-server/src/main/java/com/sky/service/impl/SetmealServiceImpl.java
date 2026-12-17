@@ -119,4 +119,14 @@ public class SetmealServiceImpl implements SetmealService {
                 .build();
         setmealMapper.update(setmeal);
     }
+
+    @Override
+    public List<Setmeal> listByCategoryId(Long categoryId) {
+        return setmealMapper.listByCategoryId(categoryId);
+    }
+
+    @Override
+    public List<SetmealDish> getDishBySetmealId(Long id) {
+        return setmealDishMapper.getBySetmealId(id);
+    }
 }

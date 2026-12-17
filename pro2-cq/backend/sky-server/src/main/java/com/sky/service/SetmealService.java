@@ -5,6 +5,9 @@ import com.sky.dto.SetmealPageQueryDTO;
 import com.sky.result.PageResult;
 import com.sky.vo.SetmealVO;
 
+import com.sky.entity.Setmeal;
+import com.sky.entity.SetmealDish;
+
 import java.util.List;
 
 public interface SetmealService {
@@ -20,4 +23,8 @@ public interface SetmealService {
     void deleteBatch(List<Long> ids);
 
     void startOrStop(Integer status, Long id);
+
+    List<Setmeal> listByCategoryId(Long categoryId);
+
+    List<SetmealDish> getDishBySetmealId(Long id);
 }

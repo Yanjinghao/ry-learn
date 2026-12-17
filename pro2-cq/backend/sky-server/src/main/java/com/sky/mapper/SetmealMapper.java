@@ -31,4 +31,7 @@ public interface SetmealMapper {
     Setmeal getById(Long id);
 
     void deleteByIds(@Param("ids") List<Long> ids);
+
+    @Select("select * from setmeal where status = 1 and category_id = #{categoryId}")
+    List<Setmeal> listByCategoryId(Long categoryId);
 }

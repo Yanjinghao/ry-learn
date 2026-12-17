@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.ArrayList;
 
 @Service
 public class DishServiceImpl implements DishService {
@@ -123,5 +124,18 @@ public class DishServiceImpl implements DishService {
     @Override
     public List<Dish> list(Long categoryId, String name) {
         return dishMapper.list(categoryId, name);
+    }
+
+    @Override
+    public List<DishVO> listWithFlavor(Long categoryId) {
+        List<Dish> dishList = dishMapper.list(categoryId, null);
+        List<DishVO> dishVOList = new ArrayList<>();
+        for (Dish dish : dishList) {
+            DishVO dishVO = new DishVO();
+            BeanUtils.copyProperties(dish, dishVO);
+            dishVO.setFlavors(dishFlavorMapper.getByDishId(dish.getId()));
+            dishVOList.add(dishVO);
+        }
+        return dishVOList;
     }
 }
