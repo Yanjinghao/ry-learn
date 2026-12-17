@@ -25,6 +25,7 @@ GitHub 超时时，把上面的地址换成 `https://gitclone.com/github.com/作
 - MySQL：`root / admin`，端口 3306，库名 `sky_take_out`。
 - Redis：Docker 容器 `redis`，端口 6379，无密码。
 - 图片先存 `D:\workspace\ry\pro2-cq\uploads`。支付不申请商户号。
+- 用户端接口用 **Postman** 测（不用 Apifox，也不强制开微信开发者工具）。导入文件在 `postman/`。
 
 ## 目录
 
@@ -32,7 +33,8 @@ GitHub 超时时，把上面的地址换成 `https://gitclone.com/github.com/作
 pro2-cq/
   plans/
   backend/     从对照仓库复制出来的空壳，每天往这里写
-  admin/       管理端源码
+  admin/       管理端源码（实际目录也可能是 project-sky-admin-vue-ts）
+  postman/     Postman 环境与 Collection，可直接 Import
   ref/
     heima_sky_take_out/   完整实现
     notes/                讲义
@@ -51,7 +53,7 @@ pro2-cq/
 | [06](day-06/plan.md) | 菜品其余接口 | 修改口味、删除、起售停售 |
 | [07](day-07/plan.md) | 套餐 | 套餐和菜品关联 |
 | [08](day-08/plan.md) | 营业状态 | 管理端四个模块再点一遍 |
-| [09](day-09/plan.md) | 用户登录、浏览 | Apifox 只看到起售商品 |
+| [09](day-09/plan.md) | 用户登录、浏览 | Postman 只看到起售商品 |
 | [10](day-10/plan.md) | 购物车 | 相同口味合并数量 |
 | [11](day-11/plan.md) | 地址簿 | 默认地址只有一条 |
 | [12](day-12/plan.md) | 提交订单 | 购物车变成订单 |

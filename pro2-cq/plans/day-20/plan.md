@@ -36,7 +36,7 @@ $env:NODE_OPTIONS="--openssl-legacy-provider"
 npm run serve
 ```
 
-打开 `http://localhost:8888`，`admin / 123456` 能进首页。Apifox 的 `baseUrl` 仍是 `http://127.0.0.1:8081`。
+打开 `http://localhost:8888`，`admin / 123456` 能进首页。Postman 的 `baseUrl` 仍是 `http://127.0.0.1:8081`（环境 `sky-local`）。
 
 ### 2. 主路径
 
@@ -45,7 +45,7 @@ npm run serve
 1. 管理端确认店铺营业。`GET SHOP_STATUS` 为 1。
 2. 新建菜品分类，新增一道带口味的菜，图片 URL 在浏览器能打开，菜为起售。
 3. 新建套餐分类，用这道菜做套餐，套餐起售。
-4. Apifox：`POST /user/user/login`，body `{"code":"dev-user-final"}`。保存返回的 token，后面的头名是 `authentication`。
+4. Postman：`POST /user/user/login`，body `{"code":"dev-user-final"}`。保存返回的 token，后面的头名是 `authentication`。
 5. `GET /user/dish/list` 和 `GET /user/setmeal/list` 能看到刚建的菜和套餐。看不到就修起售过滤，不要换旧数据。
 6. 菜加入购物车并带口味字符串，套餐也加入。再加一次菜。表里菜只有 1 行，`number = 2`。
 7. 新增一条默认地址。

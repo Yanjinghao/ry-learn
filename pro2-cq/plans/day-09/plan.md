@@ -1,6 +1,6 @@
 # 第 9 天：用户登录，浏览分类、菜品、套餐
 
-**目标：** 用 Apifox 模拟一个 C 端用户。只查到起售中的分类、菜品和套餐。  
+**目标：** 用 Postman 模拟一个 C 端用户。只查到起售中的分类、菜品和套餐。  
 **预计：** 3 小时  
 **今天不写：** 购物车。不打开微信开发者工具。`wechat.appid` 保持空字符串，走本地登录。
 
@@ -13,6 +13,9 @@
   - `controller/user/DishController.java`、`SetmealController.java`、`CategoryController.java`
 - 小程序在 `ref\heima_sky_take_out\WeiXinApp`，今天只用来核对 URL，不必运行
 - 讲义：https://github.com/shuhongfan/sky-take-out
+- Postman 导入文件（已生成）：
+  - `postman/sky-local.postman_environment.json`
+  - `postman/sky-user-day09.postman_collection.json`
 
 ## 做完应满足
 
@@ -25,9 +28,18 @@
 
 ## 步骤
 
-### 1. Apifox 环境
+### 1. Postman 环境
 
-新建环境，变量 `baseUrl = http://127.0.0.1:8081`。后面的用户端请求都用这个前缀，不再经过 8888 的代理。
+在 Postman 里 **Import** 导入：
+
+1. `postman/sky-local.postman_environment.json`
+2. `postman/sky-user-day09.postman_collection.json`
+
+右上角选中环境 **`sky-local`**。`baseUrl` 应是 `http://127.0.0.1:8081`。  
+后面的用户端请求都用这个前缀，不再经过 8888 的代理。
+
+按你库里的真实 id 改环境变量 `categoryId`、`setmealId`。  
+先跑 Collection 里的「1-登录」，Tests 脚本会自动把返回的 `token` 写入环境变量。
 
 ### 2. 用户登录
 
@@ -54,6 +66,8 @@ void insert(User user);
 4. claims 放入 `JwtClaimsConstant.USER_ID`（`"userId"`）。
 5. `JwtUtil.createJWT(jwtProperties.getUserSecretKey(), jwtProperties.getUserTtl(), claims)`。密钥用用户端的，不要用 `adminSecretKey`。
 6. 返回 VO。
+
+建议把 `application.yml` 里的 `user-secret-key` 改成和员工不同（例如 `itheimauser`），方便验收「员工 token 不能进用户端」。
 
 `UserController`：`@RequestMapping("/user/user")`，`@PostMapping("/login")`，`@RequestBody UserLoginDTO`。
 
@@ -91,9 +105,11 @@ registry.addInterceptor(jwtTokenUserInterceptor)
 
 ### 5. 验收
 
-1. `POST /user/user/login`，body `{"code":"dev-user-001"}`。记下返回的 `token`。再调一次，`user` 表仍是 1 行。
-2. Apifox 在后续请求加上头 `authentication: <token>`。不要加 `token` 这个头名。
-3. 去掉该头再调 `GET /user/dish/list?categoryId=热菜的id`，401。
+用 Postman Collection 按顺序点，或对照下面清单：
+
+1. `POST /user/user/login`，body `{"code":"dev-user-001"}`。记下返回的 `token`（Collection 会自动写入环境）。再调一次，`user` 表仍是 1 行。
+2. 后续请求加上头 `authentication: <token>`。不要加 `token` 这个头名。
+3. 去掉该头再调 `GET /user/dish/list?categoryId=热菜的id`，401。Collection 里有「验收-无token应401」。
 4. 把头换成管理端登录得到的员工 token，仍应 401。密钥不同。
 5. `GET /user/shop/status` 与 `GET SHOP_STATUS` 一致。
 6. 菜品列表能看到「宫保鸡丁」和口味。把这道菜停售后列表里没有它，测完起售。

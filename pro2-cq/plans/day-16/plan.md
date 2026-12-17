@@ -72,7 +72,7 @@ WebSocketServer.sendToAllClient(new ObjectMapper().writeValueAsString(map));
 ### 5. 验收
 
 1. 登录管理端，后端日志能看到 onOpen，sid 与 WS 地址一致。
-2. Apifox 支付一笔待付款订单。管理端出现来单提示，订单号正确。数据库状态已经是待接单。
+2. Postman 支付一笔待付款订单。管理端出现来单提示，订单号正确。数据库状态已经是待接单。
 3. 用该订单调用 `GET /user/order/reminder/{id}`。管理端出现催单提示，文案和来单不是同一种。
 4. 关掉管理端页面，再支付另一笔。接口仍是 `code = 1`，订单状态是待接单。重新打开管理端，不会补投刚才那条。
 

@@ -49,9 +49,9 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
     @Order(1)
     public Docket docket() {
         ApiInfo apiInfo = new ApiInfoBuilder()
-                .title("外卖项目接口文档")
+                .title("接口文档")
                 .version("2.0")
-                .description("外卖项目接口文档")
+                .description("接口文档")
                 .build();
         Docket docket = new Docket(DocumentationType.SWAGGER_2)
                 .groupName("1-管理端接口")
@@ -67,9 +67,9 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
     @Order(2)
     public Docket docket1() {
         ApiInfo apiInfo = new ApiInfoBuilder()
-                .title("外卖项目接口文档")
+                .title("接口文档")
                 .version("2.0")
-                .description("外卖项目接口文档")
+                .description("接口文档")
                 .build();
         Docket docket = new Docket(DocumentationType.SWAGGER_2)
                 .groupName("2-用户端接口")
