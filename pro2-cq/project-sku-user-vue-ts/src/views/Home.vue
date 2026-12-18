@@ -72,14 +72,16 @@ async function quickAdd(item: any) {
     if (tab.value === 'dish') {
       // 有口味时进详情选；无口味直接加购
       if (item.flavors && item.flavors.length) {
-        router.push(`/dish/${item.id}`)
+        // 必须带上缓存和 categoryId，详情页才找得到菜、才会发 list 请求
+        openDetail(item)
         return
       }
       await cartAddApi({ dishId: item.id })
+      toast.show('已加入购物车')
     } else {
       await cartAddApi({ setmealId: item.id })
+      toast.show('已加入购物车')
     }
-    toast.show('已加入购物车')
   } catch (e: any) {
     toast.show(e.message)
   }

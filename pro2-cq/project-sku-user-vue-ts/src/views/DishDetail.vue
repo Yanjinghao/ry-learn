@@ -34,16 +34,21 @@ function parseFlavorValues(raw: string): string[] {
 async function load() {
   loading.value = true
   try {
-    // 用户端没有按 id 查菜接口，先用分类列表再过滤；若只有 id，则扫常见分类失败时提示
+    const id = String(route.params.id)
+    // 1. 优先用首页写入的缓存（点卡片或点 + 都会写）
+    const cache = sessionStorage.getItem('sku_dish_' + id)
+    if (cache) {
+      dish.value = JSON.parse(cache)
+    }
+
+    // 2. 有 categoryId 再请求列表核对/补全（用户端没有按 id 查菜接口）
     const categoryId = route.query.categoryId as string
     if (categoryId) {
       const res: any = await getDishListApi(categoryId)
-      dish.value = (res.data || []).find((d: any) => String(d.id) === String(route.params.id))
-    } else {
-      // 兜底：从 session 缓存读（首页点进时写入）
-      const cache = sessionStorage.getItem('sku_dish_' + route.params.id)
-      if (cache) dish.value = JSON.parse(cache)
+      const found = (res.data || []).find((d: any) => String(d.id) === id)
+      if (found) dish.value = found
     }
+
     if (!dish.value) {
       toast.show('未找到菜品，请从首页进入')
       return
