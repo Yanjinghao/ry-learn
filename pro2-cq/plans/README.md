@@ -26,6 +26,7 @@ GitHub 超时时，把上面的地址换成 `https://gitclone.com/github.com/作
 - Redis：Docker 容器 `redis`，端口 6379，无密码。
 - 图片先存 `D:\workspace\ry\pro2-cq\uploads`。支付不申请商户号。
 - 用户端接口用 **Postman** 测（不用 Apifox，也不强制开微信开发者工具）。导入文件在 `postman/`。
+- 浏览器 H5 用户端：`project-sku-user-vue-ts`（端口 **8899**），仿小程序点餐流程，未完成的后端接口会提示 404。
 
 ## 目录
 
@@ -34,6 +35,7 @@ pro2-cq/
   plans/
   backend/     从对照仓库复制出来的空壳，每天往这里写
   admin/       管理端源码（实际目录也可能是 project-sky-admin-vue-ts）
+  project-sku-user-vue-ts/  H5 用户端（浏览器调试）
   postman/     Postman 环境与 Collection，可直接 Import
   ref/
     heima_sky_take_out/   完整实现
