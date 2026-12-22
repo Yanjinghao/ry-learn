@@ -4,6 +4,9 @@ import com.sky.entity.Orders;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 
+import com.github.pagehelper.Page;
+import com.sky.dto.OrdersPageQueryDTO;
+
 @Mapper
 public interface OrderMapper {
 
@@ -31,4 +34,9 @@ public interface OrderMapper {
      * 派送超时自动完成
      */
     int completeTimeoutDelivery();
+
+    @Select("select * from orders where id = #{id}")
+    Orders getById(Long id);
+
+    Page<Orders> pageQuery(OrdersPageQueryDTO ordersPageQueryDTO);
 }

@@ -29,6 +29,13 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.github.pagehelper.Page;
+import com.github.pagehelper.PageHelper;
+import com.sky.dto.OrdersPageQueryDTO;
+import com.sky.exception.OrderBusinessException;
+import com.sky.result.PageResult;
+import com.sky.vo.OrderVO;
+
 @Service
 public class OrderServiceImpl implements OrderService {
 
@@ -176,5 +183,151 @@ public class OrderServiceImpl implements OrderService {
                 .signType("RSA")
                 .packageStr("prepay_id=local")
                 .build();
+    }
+
+    @Override
+    public PageResult pageQuery(int page, int pageSize, Integer status) {
+        // 只包住订单主表查询。后面查明细不要再 startPage
+        PageHelper.startPage(page, pageSize);
+
+        OrdersPageQueryDTO dto = new OrdersPageQueryDTO();
+        dto.setPage(page);
+        dto.setPageSize(pageSize);
+        dto.setStatus(status);
+        dto.setUserId(BaseContext.getCurrentId());
+
+        Page<Orders> ordersPage = orderMapper.pageQuery(dto);
+
+        List<OrderVO> list = new ArrayList<>();
+        if (ordersPage != null && ordersPage.getTotal() > 0) {
+            for (Orders orders : ordersPage) {
+                OrderVO vo = new OrderVO();
+                BeanUtils.copyProperties(orders, vo);
+
+                List<OrderDetail> details = orderDetailMapper.getByOrderId(orders.getId());
+                // 鱼香肉丝*2, 单人套餐*1  这种格式
+                vo.setOrderDishes(joinOrderDishes(details));
+                vo.setOrderDetailList(details);
+                list.add(vo);
+            }
+        }
+        return new PageResult(ordersPage.getTotal(), list);
+    }
+
+    private String joinOrderDishes(List<OrderDetail> details) {
+        StringBuilder sb = new StringBuilder();
+        if (details != null) {
+            for (OrderDetail d : details) {
+                sb.append(d.getName()).append("*").append(d.getNumber()).append("；");
+            }
+        }
+        return sb.toString();
+    }
+
+    @Override
+    public OrderVO details(Long id) {
+        Orders orders = orderMapper.getById(id);
+        Long userId = BaseContext.getCurrentId();
+        if (orders == null || !userId.equals(orders.getUserId())) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+
+        List<OrderDetail> details = orderDetailMapper.getByOrderId(id);
+        OrderVO vo = new OrderVO();
+        BeanUtils.copyProperties(orders, vo);
+        vo.setOrderDetailList(details);
+        vo.setOrderDishes(joinOrderDishes(details));
+        return vo;
+    }
+
+    @Override
+    @Transactional
+    public void userCancelById(Long id, String cancelReason) throws Exception {
+        Orders orders = orderMapper.getById(id);
+        Long userId = BaseContext.getCurrentId();
+        if (orders == null || !userId.equals(orders.getUserId())) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+
+        // 已接单 / 派送中 / 已完成：不能取消
+        if (orders.getStatus() > Orders.TO_BE_CONFIRMED) {
+            throw new OrderBusinessException("订单已接单或已完成，不能取消");
+        }
+
+        // 已经取消：直接成功
+        if (Orders.CANCELLED.equals(orders.getStatus())) {
+            return;
+        }
+
+        Orders update = new Orders();
+        update.setId(orders.getId());
+        update.setStatus(Orders.CANCELLED);
+        update.setCancelTime(LocalDateTime.now());
+        update.setCancelReason(cancelReason == null || cancelReason.isEmpty() ? "用户取消" : cancelReason);
+
+        // 已支付 → 退款标记。正式环境在这之前要调微信退款；本地只改这两列。
+        if (Orders.PAID.equals(orders.getPayStatus())) {
+            update.setPayStatus(Orders.REFUND);
+        }
+
+        orderMapper.update(update);
+    }
+
+    /**    (non-Javadoc)
+     * 重新加购
+     */
+    @Override
+    @Transactional
+    public void repetition(Long id) {
+        Orders orders = orderMapper.getById(id);
+        Long userId = BaseContext.getCurrentId();
+        if (orders == null || !userId.equals(orders.getUserId())) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+
+        List<OrderDetail> details = orderDetailMapper.getByOrderId(id);
+        for (OrderDetail detail : details) {
+            ShoppingCart cond = ShoppingCart.builder()
+                    .userId(userId)
+                    .dishId(detail.getDishId())
+                    .setmealId(detail.getSetmealId())
+                    .dishFlavor(detail.getDishFlavor())
+                    .build();
+            List<ShoppingCart> existList = shoppingCartMapper.list(cond);
+            if (existList != null && !existList.isEmpty()) {
+                ShoppingCart exist = existList.get(0);
+                exist.setNumber(exist.getNumber() + detail.getNumber());
+                shoppingCartMapper.updateNumberById(exist);
+            } else {
+                ShoppingCart cart = new ShoppingCart();
+                BeanUtils.copyProperties(detail, cart);
+                cart.setId(null);
+                cart.setUserId(userId);
+                cart.setCreateTime(LocalDateTime.now());
+                shoppingCartMapper.insert(cart);
+            }
+        }
+    }
+
+    /**    (non-Javadoc)
+     * 只有待接单2, 已接单3, 派送中4 可以催单
+     * @see com.sky.service.OrderService#reminder(java.lang.Long)
+     */
+    @Override
+    public void reminder(Long id) {
+        Orders orders = orderMapper.getById(id);
+        Long userId = BaseContext.getCurrentId();
+        if (orders == null || !userId.equals(orders.getUserId())) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+
+        Integer status = orders.getStatus();
+        if (!Orders.TO_BE_CONFIRMED.equals(status)
+                && !Orders.CONFIRMED.equals(status)
+                && !Orders.DELIVERY_IN_PROGRESS.equals(status)) {
+            throw new OrderBusinessException("当前订单状态不能催单");
+        }
+
+        // 第 16 天在这里推送
     }
 }
