@@ -1,4 +1,4 @@
-# 外卖 · H5 用户端（`project-sku-user-vue-ts`）
+# H5 用户端（`project-sku-user-vue-ts`）
 
 仿微信小程序用户端的浏览器 H5，方便本地调试。接口对齐苍穹外卖 `/user/**`，请求头使用 `authentication`。
 

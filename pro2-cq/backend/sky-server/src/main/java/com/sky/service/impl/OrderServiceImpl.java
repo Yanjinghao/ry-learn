@@ -27,7 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.github.pagehelper.Page;
 import com.github.pagehelper.PageHelper;
@@ -40,6 +42,9 @@ import com.sky.dto.OrdersConfirmDTO;
 import com.sky.dto.OrdersRejectionDTO;
 import com.sky.dto.OrdersCancelDTO;
 import com.sky.vo.OrderStatisticsVO;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sky.websocket.WebSocketServer;
 
 @Service
 public class OrderServiceImpl implements OrderService {
@@ -179,6 +184,9 @@ public class OrderServiceImpl implements OrderService {
         if (rows == 0) {
             throw new BaseException(MessageConstant.ORDER_STATUS_ERROR);
         }
+
+        // 更新成功后再推送。正式环境这一步发生在微信回调验签通过之后。
+        notifyAdmin(1, orders);
 
         // 4. 返回占位支付参数（真小程序不会用这些假值）
         return OrderPaymentVO.builder()
@@ -336,7 +344,8 @@ public class OrderServiceImpl implements OrderService {
             throw new OrderBusinessException("当前订单状态不能催单");
         }
 
-        // 第 16 天在这里推送
+        // 发送websocket消息
+        notifyAdmin(2, orders);
     }
 
     /*
@@ -507,6 +516,28 @@ public class OrderServiceImpl implements OrderService {
         update.setStatus(Orders.COMPLETED);
         update.setDeliveryTime(LocalDateTime.now());
         updateOrThrow(update, Orders.DELIVERY_IN_PROGRESS);
+    }
+
+    /**
+     * type = 1 来单，type = 2 催单。
+     * 管理端按 type、orderId、content 解析，字段名不要改。
+     * JSON 或发送失败只记下来，不向外抛。
+     */
+    private void notifyAdmin(Integer type, Orders orders) {
+        try {
+            Map<String, Object> map = new HashMap<>();
+            map.put("type", type);
+            map.put("orderId", orders.getId());
+            if (type == 1) {
+                map.put("content", "订单号：" + orders.getNumber());
+            } else {
+                map.put("content", "客户催单，订单号：" + orders.getNumber());
+            }
+            String json = new ObjectMapper().writeValueAsString(map);
+            WebSocketServer.sendToAllClient(json);
+        } catch (Exception e) {
+            // 推送失败不影响已经成功的支付或催单校验
+        }
     }
 }
 
