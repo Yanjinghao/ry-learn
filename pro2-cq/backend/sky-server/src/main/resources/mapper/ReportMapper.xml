@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.sky.mapper.ReportMapper">
+
+    <!-- 营业额按天汇总，只统计已完成订单 -->
+    <select id="turnoverByDay" resultType="java.util.Map">
+        select date_format(order_time, '%Y-%m-%d') as orderDate,
+               sum(amount) as turnover
+        from orders
+        where status = 5
+          and order_time &gt;= #{begin}
+          and order_time &lt; #{end}
+        group by date_format(order_time, '%Y-%m-%d')
+    </select>
+
+    <!-- 新增用户按天汇总 -->
+    <select id="newUserByDay" resultType="java.util.Map">
+        select date_format(create_time, '%Y-%m-%d') as userDate,
+               count(*) as newUser
+        from user
+        where create_time &gt;= #{begin}
+          and create_time &lt; #{end}
+        group by date_format(create_time, '%Y-%m-%d')
+    </select>
+
+    <!-- 截至某个时间点之前的用户总量 -->
+    <select id="countUserBefore" resultType="java.lang.Integer">
+        select count(*)
+        from user
+        where create_time &lt; #{end}
+    </select>
+
+    <!-- 每天全部订单数，不限状态 -->
+    <select id="orderCountByDay" resultType="java.util.Map">
+        select date_format(order_time, '%Y-%m-%d') as orderDate,
+               count(*) as orderCount
+        from orders
+        where order_time &gt;= #{begin}
+          and order_time &lt; #{end}
+        group by date_format(order_time, '%Y-%m-%d')
+    </select>
+
+    <!-- 每天有效订单数，只统计已完成 -->
+    <select id="validOrderCountByDay" resultType="java.util.Map">
+        select date_format(order_time, '%Y-%m-%d') as orderDate,
+               count(*) as orderCount
+        from orders
+        where status = 5
+          and order_time &gt;= #{begin}
+          and order_time &lt; #{end}
+        group by date_format(order_time, '%Y-%m-%d')
+    </select>
+
+    <!-- status 为空统计全部订单；传入 5 统计有效订单 -->
+    <select id="countOrders" resultType="java.lang.Integer">
+        select count(*)
+        from orders
+        where order_time &gt;= #{begin}
+          and order_time &lt; #{end}
+        <if test="status != null">
+            and status = #{status}
+        </if>
+    </select>
+
+    <!-- 已完成订单里，按商品名汇总销量，取前 10 -->
+    <select id="top10" resultType="com.sky.dto.GoodsSalesDTO">
+        select od.name, sum(od.number) as number
+        from order_detail od
+        join orders o on od.order_id = o.id
+        where o.status = 5
+          and o.order_time &gt;= #{begin}
+          and o.order_time &lt; #{end}
+        group by od.name
+        order by number desc
+        limit 10
+    </select>
+
+</mapper>
