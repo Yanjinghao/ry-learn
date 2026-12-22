@@ -7,6 +7,8 @@ import org.apache.ibatis.annotations.Select;
 import com.github.pagehelper.Page;
 import com.sky.dto.OrdersPageQueryDTO;
 
+import org.apache.ibatis.annotations.Param;
+
 @Mapper
 public interface OrderMapper {
 
@@ -39,4 +41,12 @@ public interface OrderMapper {
     Orders getById(Long id);
 
     Page<Orders> pageQuery(OrdersPageQueryDTO ordersPageQueryDTO);
+
+    Page<Orders> conditionSearch(OrdersPageQueryDTO ordersPageQueryDTO);
+
+    @Select("select count(*) from orders where status = #{status}")
+    Integer countByStatus(Integer status);
+
+    int updateByIdAndStatus(@Param("orders") Orders orders,
+                            @Param("oldStatus") Integer oldStatus);
 }

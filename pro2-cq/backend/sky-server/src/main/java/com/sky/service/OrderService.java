@@ -7,6 +7,12 @@ import com.sky.vo.OrderSubmitVO;
 import com.sky.result.PageResult;
 import com.sky.vo.OrderVO;
 
+import com.sky.dto.OrdersPageQueryDTO;
+import com.sky.dto.OrdersConfirmDTO;
+import com.sky.dto.OrdersRejectionDTO;
+import com.sky.dto.OrdersCancelDTO;
+import com.sky.vo.OrderStatisticsVO;
+
 public interface OrderService {
 
     OrderSubmitVO submit(OrdersSubmitDTO ordersSubmitDTO);
@@ -22,4 +28,20 @@ public interface OrderService {
     void repetition(Long id);
 
     void reminder(Long id);
+
+    PageResult conditionSearch(OrdersPageQueryDTO ordersPageQueryDTO);
+
+    OrderStatisticsVO statistics();
+
+    OrderVO adminDetails(Long id);
+
+    void confirm(OrdersConfirmDTO ordersConfirmDTO);
+
+    void rejection(OrdersRejectionDTO ordersRejectionDTO) throws Exception;
+
+    void cancel(OrdersCancelDTO ordersCancelDTO) throws Exception;
+
+    void delivery(Long id);
+
+    void complete(Long id);
 }

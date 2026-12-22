@@ -36,6 +36,11 @@ import com.sky.exception.OrderBusinessException;
 import com.sky.result.PageResult;
 import com.sky.vo.OrderVO;
 
+import com.sky.dto.OrdersConfirmDTO;
+import com.sky.dto.OrdersRejectionDTO;
+import com.sky.dto.OrdersCancelDTO;
+import com.sky.vo.OrderStatisticsVO;
+
 @Service
 public class OrderServiceImpl implements OrderService {
 
@@ -224,6 +229,9 @@ public class OrderServiceImpl implements OrderService {
         return sb.toString();
     }
 
+    /*
+     * 用户端订单及明细
+     */
     @Override
     public OrderVO details(Long id) {
         Orders orders = orderMapper.getById(id);
@@ -330,4 +338,187 @@ public class OrderServiceImpl implements OrderService {
 
         // 第 16 天在这里推送
     }
+
+    /*
+     * 条件搜索, 不要userid这个条件
+     */
+    @Override
+    public PageResult conditionSearch(OrdersPageQueryDTO ordersPageQueryDTO) {
+        // 只包住订单主表。后面查明细不要再 startPage
+        PageHelper.startPage(ordersPageQueryDTO.getPage(), ordersPageQueryDTO.getPageSize());
+        Page<Orders> ordersPage = orderMapper.conditionSearch(ordersPageQueryDTO);
+
+        List<OrderVO> list = new ArrayList<>();
+        if (ordersPage != null && ordersPage.getTotal() > 0) {
+            for (Orders orders : ordersPage) {
+                OrderVO vo = new OrderVO();
+                BeanUtils.copyProperties(orders, vo);
+                List<OrderDetail> details = orderDetailMapper.getByOrderId(orders.getId());
+                vo.setOrderDishes(joinOrderDishes(details));
+                vo.setOrderDetailList(details);
+                list.add(vo);
+            }
+        }
+        return new PageResult(ordersPage.getTotal(), list);
+    }
+
+    /*
+     * 查询待接单, 已接单, 派送中数量
+     */
+    @Override
+    public OrderStatisticsVO statistics() {
+        OrderStatisticsVO vo = new OrderStatisticsVO();
+        vo.setToBeConfirmed(orderMapper.countByStatus(Orders.TO_BE_CONFIRMED));
+        vo.setConfirmed(orderMapper.countByStatus(Orders.CONFIRMED));
+        vo.setDeliveryInProgress(orderMapper.countByStatus(Orders.DELIVERY_IN_PROGRESS));
+        return vo;
+    }
+
+    /*
+     * 管理端订单及明细
+     */
+    @Override
+    public OrderVO adminDetails(Long id) {
+        Orders orders = orderMapper.getById(id);
+        if (orders == null) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        List<OrderDetail> details = orderDetailMapper.getByOrderId(id);
+        OrderVO vo = new OrderVO();
+        BeanUtils.copyProperties(orders, vo);
+        vo.setOrderDetailList(details);
+        vo.setOrderDishes(joinOrderDishes(details));
+        return vo;
+    }
+
+    private void checkStatus(Orders orders, Integer expected) {
+        if (orders == null) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        if (!expected.equals(orders.getStatus())) {
+            throw new OrderBusinessException("订单状态不允许该操作");
+        }
+    }
+
+    private void updateOrThrow(Orders update, Integer oldStatus) {
+        int rows = orderMapper.updateByIdAndStatus(update, oldStatus);
+        if (rows == 0) {
+            throw new OrderBusinessException("订单状态不允许该操作");
+        }
+    }
+
+    /*
+     * 接单, 2->3
+     */
+    @Override
+    @Transactional
+    public void confirm(OrdersConfirmDTO ordersConfirmDTO) {
+        Orders orders = orderMapper.getById(ordersConfirmDTO.getId());
+        checkStatus(orders, Orders.TO_BE_CONFIRMED);
+
+        Orders update = new Orders();
+        update.setId(orders.getId());
+        update.setStatus(Orders.CONFIRMED);
+        updateOrThrow(update, Orders.TO_BE_CONFIRMED);
+    }
+
+    /*
+     * 管理端订单退款
+     */
+    @Override
+    @Transactional
+    public void rejection(OrdersRejectionDTO ordersRejectionDTO) throws Exception {
+        Orders orders = orderMapper.getById(ordersRejectionDTO.getId());
+        checkStatus(orders, Orders.TO_BE_CONFIRMED);
+
+        Orders update = new Orders();
+        update.setId(orders.getId());
+        update.setStatus(Orders.CANCELLED);
+        update.setRejectionReason(ordersRejectionDTO.getRejectionReason());
+        // 已取消列表读 cancelReason，详情弹窗读 cancelReason || rejectionReason
+        update.setCancelReason(ordersRejectionDTO.getRejectionReason());
+        update.setCancelTime(LocalDateTime.now());
+
+        // 正式环境这里要先调微信退款。本地只改 pay_status。
+        if (Orders.PAID.equals(orders.getPayStatus())) {
+            update.setPayStatus(Orders.REFUND);
+        }
+        updateOrThrow(update, Orders.TO_BE_CONFIRMED);
+    }
+
+    /*
+     * 管理端取消订单
+     */
+    @Override
+    @Transactional
+    public void cancel(OrdersCancelDTO ordersCancelDTO) throws Exception {
+        Orders orders = orderMapper.getById(ordersCancelDTO.getId());
+        if (orders == null) {
+            throw new BaseException(MessageConstant.ORDER_NOT_FOUND);
+        }
+        Integer status = orders.getStatus();
+        if (!Orders.TO_BE_CONFIRMED.equals(status)
+                && !Orders.CONFIRMED.equals(status)
+                && !Orders.DELIVERY_IN_PROGRESS.equals(status)) {
+            throw new OrderBusinessException("订单状态不允许该操作");
+        }
+
+        Orders update = new Orders();
+        update.setId(orders.getId());
+        update.setStatus(Orders.CANCELLED);
+        update.setCancelReason(ordersCancelDTO.getCancelReason());
+        update.setCancelTime(LocalDateTime.now());
+
+        // 正式环境这里要先调微信退款。本地只改 pay_status。
+        if (Orders.PAID.equals(orders.getPayStatus())) {
+            update.setPayStatus(Orders.REFUND);
+        }
+        updateOrThrow(update, status);
+    }
+
+    /*
+     * 管理端已接单变为派送中
+     * 派送中, 3->4
+     */
+    @Override
+    @Transactional
+    public void delivery(Long id) {
+        Orders orders = orderMapper.getById(id);
+        checkStatus(orders, Orders.CONFIRMED);
+
+        Orders update = new Orders();
+        update.setId(orders.getId());
+        update.setStatus(Orders.DELIVERY_IN_PROGRESS);
+        updateOrThrow(update, Orders.CONFIRMED);
+    }
+
+    /*
+     * 管理端派送中变为已完成
+     * 已完成, 4->5
+     */
+    @Override
+    @Transactional
+    public void complete(Long id) {
+        Orders orders = orderMapper.getById(id);
+        checkStatus(orders, Orders.DELIVERY_IN_PROGRESS);
+
+        Orders update = new Orders();
+        update.setId(orders.getId());
+        update.setStatus(Orders.COMPLETED);
+        update.setDeliveryTime(LocalDateTime.now());
+        updateOrThrow(update, Orders.DELIVERY_IN_PROGRESS);
+    }
 }
+
+// 状态只允许这样变：
+
+// 操作	当前必须是	改成
+// 接单 2 -> 3
+// 拒单 2 -> 6
+// 商家取消 2 或 3 或 4 -> 6
+// 派送 3 -> 4
+// 完成 4 -> 5
+
+
+// 拒单、取消时，pay_status 为 1 才改成 2。正式环境要调微信退款。
+
