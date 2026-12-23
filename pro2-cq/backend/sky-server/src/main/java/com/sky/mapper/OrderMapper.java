@@ -49,4 +49,8 @@ public interface OrderMapper {
 
     int updateByIdAndStatus(@Param("orders") Orders orders,
                             @Param("oldStatus") Integer oldStatus);
+
+    /** 全部订单数量，供工作台「全部订单」使用。 */
+    @Select("select count(*) from orders")
+    Integer countAll();
 }

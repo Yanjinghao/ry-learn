@@ -29,4 +29,8 @@ public interface DishMapper {
     void deleteByIds(List<Long> ids);
 
     List<Dish> list(@Param("categoryId") Long categoryId, @Param("name") String name);
+
+    /** 按起售/停售统计菜品数量。1 起售，0 停售。 */
+    @Select("select count(*) from dish where status = #{status}")
+    Integer countByStatus(Integer status);
 }

@@ -34,4 +34,8 @@ public interface SetmealMapper {
 
     @Select("select * from setmeal where status = 1 and category_id = #{categoryId}")
     List<Setmeal> listByCategoryId(Long categoryId);
+
+    /** 按起售/停售统计套餐数量。1 起售，0 停售。 */
+    @Select("select count(*) from setmeal where status = #{status}")
+    Integer countByStatus(Integer status);
 }
