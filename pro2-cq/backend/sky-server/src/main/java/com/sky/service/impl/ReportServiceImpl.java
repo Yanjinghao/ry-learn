@@ -18,6 +18,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.poi.xssf.usermodel.XSSFRow;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+
+import javax.servlet.ServletOutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.io.InputStream;
+import java.net.URLEncoder;
+
 /**
  * 数据统计业务实现。
  * 四个公开方法分别对应统计页的四块图：
@@ -202,5 +211,114 @@ public class ReportServiceImpl implements ReportService {
                 .nameList(String.join(",", names))
                 .numberList(String.join(",", numbers))
                 .build();
+    }
+
+    /**
+     * 把按天查询结果收成 Map，缺的日期后面按 0 处理。
+     */
+    private Map<String, Double> toDoubleMap(List<Map<String, Object>> rows, String dateKey, String valueKey) {
+        Map<String, Double> map = new HashMap<>();
+        if (rows == null) {
+            return map;
+        }
+        for (Map<String, Object> row : rows) {
+            Object value = row.get(valueKey);
+            map.put(String.valueOf(row.get(dateKey)), value == null ? 0D : Double.valueOf(value.toString()));
+        }
+        return map;
+    }
+
+    private Map<String, Integer> toIntMap(List<Map<String, Object>> rows, String dateKey, String valueKey) {
+        Map<String, Integer> map = new HashMap<>();
+        if (rows == null) {
+            return map;
+        }
+        for (Map<String, Object> row : rows) {
+            Object value = row.get(valueKey);
+            map.put(String.valueOf(row.get(dateKey)), value == null ? 0 : Integer.valueOf(value.toString()));
+        }
+        return map;
+    }
+
+    /**
+     * 导出最近 30 天运营报表。
+     * 口径和第 17 天相同：营业额、有效订单都只算 status = 5。
+     */
+    @Override
+    public void exportBusinessData(HttpServletResponse response) {
+        LocalDate end = LocalDate.now();
+        LocalDate begin = end.minusDays(29);
+        LocalDateTime beginTime = startOf(begin);
+        LocalDateTime endTime = endExclusive(end);
+
+        Map<String, Double> turnoverMap = toDoubleMap(
+                reportMapper.turnoverByDay(beginTime, endTime), "orderDate", "turnover");
+        Map<String, Integer> orderMap = toIntMap(
+                reportMapper.orderCountByDay(beginTime, endTime), "orderDate", "orderCount");
+        Map<String, Integer> validMap = toIntMap(
+                reportMapper.validOrderCountByDay(beginTime, endTime), "orderDate", "orderCount");
+        Map<String, Integer> newUserMap = toIntMap(
+                reportMapper.newUserByDay(beginTime, endTime), "userDate", "newUser");
+
+        double totalTurnover = 0D;
+        int totalOrders = 0;
+        int totalValid = 0;
+        int totalNewUsers = 0;
+        List<LocalDate> dates = dateAxis(begin, end);
+        for (LocalDate d : dates) {
+            String key = d.toString();
+            totalTurnover += turnoverMap.getOrDefault(key, 0D);
+            totalOrders += orderMap.getOrDefault(key, 0);
+            totalValid += validMap.getOrDefault(key, 0);
+            totalNewUsers += newUserMap.getOrDefault(key, 0);
+        }
+        double completionRate = totalOrders == 0 ? 0D : totalValid * 1.0 / totalOrders;
+        double unitPrice = totalValid == 0 ? 0D : totalTurnover / totalValid;
+
+        try (InputStream in = this.getClass().getClassLoader()
+                .getResourceAsStream("templates/运营数据报表模板.xlsx")) {
+            XSSFWorkbook workbook = new XSSFWorkbook(in);
+            XSSFSheet sheet = workbook.getSheetAt(0);
+
+            // 第 2 行写统计时间
+            sheet.getRow(1).getCell(1).setCellValue("时间：" + begin + "至" + end);
+
+            // 概览区
+            sheet.getRow(3).getCell(2).setCellValue(totalTurnover);
+            sheet.getRow(3).getCell(4).setCellValue(completionRate);
+            sheet.getRow(3).getCell(6).setCellValue(totalNewUsers);
+            sheet.getRow(4).getCell(2).setCellValue(totalValid);
+            sheet.getRow(4).getCell(4).setCellValue(unitPrice);
+
+            // 明细从 Excel 第 8 行开始，连续 30 天
+            for (int i = 0; i < dates.size(); i++) {
+                LocalDate d = dates.get(i);
+                String key = d.toString();
+                double dayTurnover = turnoverMap.getOrDefault(key, 0D);
+                int dayOrders = orderMap.getOrDefault(key, 0);
+                int dayValid = validMap.getOrDefault(key, 0);
+                int dayNewUsers = newUserMap.getOrDefault(key, 0);
+                double dayRate = dayOrders == 0 ? 0D : dayValid * 1.0 / dayOrders;
+                double dayUnitPrice = dayValid == 0 ? 0D : dayTurnover / dayValid;
+
+                XSSFRow row = sheet.getRow(7 + i);
+                row.getCell(1).setCellValue(key);
+                row.getCell(2).setCellValue(dayTurnover);
+                row.getCell(3).setCellValue(dayValid);
+                row.getCell(4).setCellValue(dayRate);
+                row.getCell(5).setCellValue(dayUnitPrice);
+                row.getCell(6).setCellValue(dayNewUsers);
+            }
+
+            response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            response.setHeader("Content-Disposition",
+                    "attachment;filename=" + URLEncoder.encode("运营数据报表.xlsx", "UTF-8"));
+            ServletOutputStream out = response.getOutputStream();
+            workbook.write(out);
+            out.flush();
+            workbook.close();
+        } catch (Exception e) {
+            throw new RuntimeException("导出运营数据报表失败", e);
+        }
     }
 }

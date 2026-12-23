@@ -5,6 +5,8 @@ import com.sky.vo.SalesTop10ReportVO;
 import com.sky.vo.TurnoverReportVO;
 import com.sky.vo.UserReportVO;
 
+import javax.servlet.http.HttpServletResponse;
+
 import java.time.LocalDate;
 
 /**
@@ -32,4 +34,9 @@ public interface ReportService {
      * 销量 Top10：返回这段时间卖得最多的 10 个商品名和份数。
      */
     SalesTop10ReportVO top10(LocalDate begin, LocalDate end);
+
+    /**
+     * 导出最近 30 天运营报表到响应流。
+     */
+    void exportBusinessData(HttpServletResponse response);
 }
