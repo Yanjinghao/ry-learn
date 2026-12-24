@@ -20,6 +20,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
+
 import java.util.List;
 import java.util.ArrayList;
 
@@ -33,8 +36,14 @@ public class DishServiceImpl implements DishService {
     @Autowired
     private SetmealMapper setmealMapper;
 
+
+    /**
+     * 管理端新增菜品和口味。
+     * 写库成功后清空 dishCache，用户端下次查询会重新加载。
+     */
     @Override
     @Transactional
+    @CacheEvict(cacheNames = "dishCache", allEntries = true)
     public void saveWithFlavor(DishDTO dishDTO) {
         Dish dish = new Dish();
         BeanUtils.copyProperties(dishDTO, dish);
@@ -68,8 +77,13 @@ public class DishServiceImpl implements DishService {
         return dishVO;
     }
 
+    /**
+     * 管理端修改菜品和口味。
+     * 分类可能被改掉，所以清空整个 dishCache。
+     */
     @Override
     @Transactional
+    @CacheEvict(cacheNames = "dishCache", allEntries = true)
     public void updateWithFlavor(DishDTO dishDTO) {
         Dish dish = new Dish();
         BeanUtils.copyProperties(dishDTO, dish);
@@ -88,8 +102,13 @@ public class DishServiceImpl implements DishService {
         dishFlavorMapper.insertBatch(flavors);
     }
 
+    /**
+     * 管理端删除菜品。
+     * 起售中的菜会抛异常，方法失败时缓存不会被清。
+     */
     @Override
     @Transactional
+    @CacheEvict(cacheNames = "dishCache", allEntries = true)
     public void deleteBatch(List<Long> ids) {
         // 1. 先整批检查：任意起售则整批不删
         for (Long id : ids) {
@@ -104,7 +123,12 @@ public class DishServiceImpl implements DishService {
         dishMapper.deleteByIds(ids);
     }
 
+    /**
+     * 管理端起售或停售。
+     * 停售后用户端列表不能再出现这道菜，所以必须清缓存。
+     */
     @Override
+    @CacheEvict(cacheNames = "dishCache", allEntries = true)
     public void startOrStop(Integer status, Long id) {
         // 停售时：被起售套餐引用则拒绝
         if (StatusConstant.DISABLE.equals(status)) {
@@ -126,7 +150,13 @@ public class DishServiceImpl implements DishService {
         return dishMapper.list(categoryId, name);
     }
 
+    /**
+     * 用户端按分类查询起售菜品，并带上口味。
+     * 页面：用户端首页点某个分类。
+     * 同一个 categoryId 第二次查询时走 Redis，不再打 SQL。
+     */
     @Override
+    @Cacheable(cacheNames = "dishCache", key = "#categoryId", condition = "#categoryId != null")
     public List<DishVO> listWithFlavor(Long categoryId) {
         List<Dish> dishList = dishMapper.list(categoryId, null);
         List<DishVO> dishVOList = new ArrayList<>();
