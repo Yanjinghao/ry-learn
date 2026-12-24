@@ -25,6 +25,13 @@ SpringBoot+Mysql+Vue3+WebSocket+Redis+ElementUI
 - ![image-20240426200102763](./image/image-20240426200102763.png)
 
 
+# 看redis缓存
+# docker exec -it redis redis-cli
+# 看key
+# keys *${key}*
+# 看value
+# get ${key}
+
 # 库名 sky_take_out
 # 启动项目
 mvn -pl sky-server -am spring-boot:run
