@@ -13,14 +13,6 @@ import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/**
- * <p>
- * 
- * </p>
- *
- * @author 虎哥
- * @since 2021-12-24
- */
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)
@@ -96,6 +88,5 @@ public class UserInfo implements Serializable {
      */
     @ApiModelProperty("更新时间")
     private LocalDateTime updateTime;
-
 
 }
