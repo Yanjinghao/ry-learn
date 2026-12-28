@@ -3,6 +3,7 @@ package com.hmdp.controller;
 
 import com.hmdp.dto.LoginFormDTO;
 import com.hmdp.dto.Result;
+import com.hmdp.dto.UserDTO;
 import com.hmdp.entity.UserInfo;
 import com.hmdp.service.IUserInfoService;
 import com.hmdp.service.IUserService;
@@ -42,8 +43,7 @@ public class UserController {
     @ApiOperation("发送手机验证码")
     @PostMapping("code")
     public Result sendCode(@ApiParam("手机号") @RequestParam("phone") String phone, @ApiIgnore HttpSession session) {
-        // TODO 发送短信验证码并保存验证码
-        return Result.fail("功能未完成");
+        return userService.sendCode(phone, session);
     }
 
     /**
@@ -53,8 +53,7 @@ public class UserController {
     @ApiOperation("登录")
     @PostMapping("/login")
     public Result login(@RequestBody LoginFormDTO loginForm, @ApiIgnore HttpSession session){
-        // TODO 实现登录功能
-        return Result.fail("功能未完成");
+        return userService.login(loginForm, session);
     }
 
     /**
@@ -63,16 +62,20 @@ public class UserController {
      */
     @ApiOperation("登出")
     @PostMapping("/logout")
-    public Result logout(){
-        // TODO 实现登出功能
-        return Result.fail("功能未完成");
+    public Result logout(@ApiIgnore HttpSession session){
+        session.removeAttribute("user");
+        session.removeAttribute("code");
+        return Result.ok();
     }
 
     @ApiOperation("获取当前登录用户")
     @GetMapping("/me")
-    public Result me(){
-        // TODO 获取当前登录的用户并返回
-        return Result.fail("功能未完成");
+    public Result me(@ApiIgnore HttpSession session) {
+        UserDTO user = (UserDTO) session.getAttribute("user");
+        if (user == null) {
+            return Result.fail("请先登录");
+        }
+        return Result.ok(user);
     }
 
     @ApiOperation("查询用户详情")
