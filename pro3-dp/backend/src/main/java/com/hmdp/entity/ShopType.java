@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
@@ -23,6 +25,7 @@ import java.time.LocalDateTime;
 @EqualsAndHashCode(callSuper = false)
 @Accessors(chain = true)
 @TableName("tb_shop_type")
+@ApiModel(description = "商铺类型")
 public class ShopType implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -31,21 +34,25 @@ public class ShopType implements Serializable {
      * 主键
      */
     @TableId(value = "id", type = IdType.AUTO)
+    @ApiModelProperty("主键")
     private Long id;
 
     /**
      * 类型名称
      */
+    @ApiModelProperty("类型名称")
     private String name;
 
     /**
      * 图标
      */
+    @ApiModelProperty("图标")
     private String icon;
 
     /**
      * 顺序
      */
+    @ApiModelProperty("顺序")
     private Integer sort;
 
     /**

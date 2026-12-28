@@ -7,6 +7,9 @@ import com.hmdp.dto.Result;
 import com.hmdp.entity.Shop;
 import com.hmdp.service.IShopService;
 import com.hmdp.utils.SystemConstants;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
@@ -19,6 +22,7 @@ import javax.annotation.Resource;
  * @author 虎哥
  * @since 2021-12-22
  */
+@Api(tags = "商铺接口")
 @RestController
 @RequestMapping("/shop")
 public class ShopController {
@@ -31,8 +35,9 @@ public class ShopController {
      * @param id 商铺id
      * @return 商铺详情数据
      */
+    @ApiOperation("根据id查询商铺")
     @GetMapping("/{id}")
-    public Result queryShopById(@PathVariable("id") Long id) {
+    public Result queryShopById(@ApiParam("商铺id") @PathVariable("id") Long id) {
         return Result.ok(shopService.getById(id));
     }
 
@@ -41,6 +46,7 @@ public class ShopController {
      * @param shop 商铺数据
      * @return 商铺id
      */
+    @ApiOperation("新增商铺")
     @PostMapping
     public Result saveShop(@RequestBody Shop shop) {
         // 写入数据库
@@ -54,6 +60,7 @@ public class ShopController {
      * @param shop 商铺数据
      * @return 无
      */
+    @ApiOperation("更新商铺")
     @PutMapping
     public Result updateShop(@RequestBody Shop shop) {
         // 写入数据库
@@ -67,10 +74,11 @@ public class ShopController {
      * @param current 页码
      * @return 商铺列表
      */
+    @ApiOperation("根据商铺类型分页查询")
     @GetMapping("/of/type")
     public Result queryShopByType(
-            @RequestParam("typeId") Integer typeId,
-            @RequestParam(value = "current", defaultValue = "1") Integer current
+            @ApiParam("商铺类型id") @RequestParam("typeId") Integer typeId,
+            @ApiParam("页码") @RequestParam(value = "current", defaultValue = "1") Integer current
     ) {
         // 根据类型分页查询
         Page<Shop> page = shopService.query()
@@ -86,10 +94,11 @@ public class ShopController {
      * @param current 页码
      * @return 商铺列表
      */
+    @ApiOperation("根据商铺名称分页查询")
     @GetMapping("/of/name")
     public Result queryShopByName(
-            @RequestParam(value = "name", required = false) String name,
-            @RequestParam(value = "current", defaultValue = "1") Integer current
+            @ApiParam("商铺名称关键字") @RequestParam(value = "name", required = false) String name,
+            @ApiParam("页码") @RequestParam(value = "current", defaultValue = "1") Integer current
     ) {
         // 根据类型分页查询
         Page<Shop> page = shopService.query()

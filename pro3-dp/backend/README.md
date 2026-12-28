@@ -33,6 +33,8 @@ npm run serve
 
 浏览器打开 http://localhost:8090 。
 
+接口文档：后端启动后打开 http://localhost:8082/doc.html 。
+
 ## 导入数据库
 
 `hmdp.sql` 不会自己建库。先建库再导入：

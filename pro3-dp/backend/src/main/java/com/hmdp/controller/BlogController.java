@@ -10,6 +10,9 @@ import com.hmdp.service.IBlogService;
 import com.hmdp.service.IUserService;
 import com.hmdp.utils.SystemConstants;
 import com.hmdp.utils.UserHolder;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import io.swagger.annotations.ApiParam;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
@@ -23,6 +26,7 @@ import java.util.List;
  * @author 虎哥
  * @since 2021-12-22
  */
+@Api(tags = "探店笔记接口")
 @RestController
 @RequestMapping("/blog")
 public class BlogController {
@@ -32,6 +36,7 @@ public class BlogController {
     @Resource
     private IUserService userService;
 
+    @ApiOperation("发布探店笔记")
     @PostMapping
     public Result saveBlog(@RequestBody Blog blog) {
         // 获取登录用户
@@ -43,16 +48,18 @@ public class BlogController {
         return Result.ok(blog.getId());
     }
 
+    @ApiOperation("点赞探店笔记")
     @PutMapping("/like/{id}")
-    public Result likeBlog(@PathVariable("id") Long id) {
+    public Result likeBlog(@ApiParam("笔记id") @PathVariable("id") Long id) {
         // 修改点赞数量
         blogService.update()
                 .setSql("liked = liked + 1").eq("id", id).update();
         return Result.ok();
     }
 
+    @ApiOperation("查询我的探店笔记")
     @GetMapping("/of/me")
-    public Result queryMyBlog(@RequestParam(value = "current", defaultValue = "1") Integer current) {
+    public Result queryMyBlog(@ApiParam("页码") @RequestParam(value = "current", defaultValue = "1") Integer current) {
         // 获取登录用户
         UserDTO user = UserHolder.getUser();
         // 根据用户查询
@@ -63,8 +70,9 @@ public class BlogController {
         return Result.ok(records);
     }
 
+    @ApiOperation("查询热门探店笔记")
     @GetMapping("/hot")
-    public Result queryHotBlog(@RequestParam(value = "current", defaultValue = "1") Integer current) {
+    public Result queryHotBlog(@ApiParam("页码") @RequestParam(value = "current", defaultValue = "1") Integer current) {
         // 根据用户查询
         Page<Blog> page = blogService.query()
                 .orderByDesc("liked")
