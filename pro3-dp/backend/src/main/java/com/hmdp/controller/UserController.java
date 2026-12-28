@@ -13,6 +13,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 import springfox.documentation.annotations.ApiIgnore;
 
+import com.hmdp.utils.RedisConstants;
+import com.hmdp.utils.UserHolder;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import javax.servlet.http.HttpServletRequest;
+
 import javax.annotation.Resource;
 import javax.servlet.http.HttpSession;
 
@@ -27,6 +32,9 @@ public class UserController {
 
     @Resource
     private IUserInfoService userInfoService;
+
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
 
     /**
      * 发送手机验证码
@@ -53,20 +61,18 @@ public class UserController {
      */
     @ApiOperation("登出")
     @PostMapping("/logout")
-    public Result logout(@ApiIgnore HttpSession session){
-        session.removeAttribute("user");
-        session.removeAttribute("code");
+    public Result logout(HttpServletRequest request) {
+        String token = request.getHeader("authorization");
+        if (token != null) {
+            stringRedisTemplate.delete(RedisConstants.LOGIN_USER_KEY + token);
+        }
         return Result.ok();
     }
 
     @ApiOperation("获取当前登录用户")
     @GetMapping("/me")
-    public Result me(@ApiIgnore HttpSession session) {
-        UserDTO user = (UserDTO) session.getAttribute("user");
-        if (user == null) {
-            return Result.fail("请先登录");
-        }
-        return Result.ok(user);
+    public Result me() {
+        return Result.ok(UserHolder.getUser());
     }
 
     @ApiOperation("查询用户详情")
