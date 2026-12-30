@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.util.concurrent.TimeUnit;
 
+import cn.hutool.core.util.RandomUtil;
+
 @Service
 public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IShopService {
 
@@ -26,25 +28,36 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
         String key = RedisConstants.CACHE_SHOP_KEY + id;
         // 1. 先查 Redis
         String shopJson = stringRedisTemplate.opsForValue().get(key);
-        // 2. 命中：JSON 转成 Shop 直接返回
+        // 2. 命中正常缓存：JSON 转成 Shop 直接返回
         if (StrUtil.isNotBlank(shopJson)) {
             Shop shop = JSONUtil.toBean(shopJson, Shop.class);
             return Result.ok(shop);
         }
-        // 3. 未命中：查数据库
-        Shop shop = getById(id);
-        // 4. 数据库也没有，今天直接失败
-        if (shop == null) {
+        // 3. 命中空字符串：之前查过，数据库里没有这家店
+        if (shopJson != null) {
             return Result.fail("店铺不存在");
         }
-        // 5. 写入 Redis，并设置 30 分钟过期
+        // 4. 未命中：查数据库
+        Shop shop = getById(id);
+        // 5. 数据库也没有，写入空字符串，2 分钟后过期
+        if (shop == null) {
+            stringRedisTemplate.opsForValue().set(
+                    key,
+                    "",
+                    RedisConstants.CACHE_NULL_TTL,
+                    TimeUnit.MINUTES
+            );
+            return Result.fail("店铺不存在");
+        }
+        // 6. 在 30 分钟基础上随机加 0~5 分钟，错开过期时间
+        long ttl = RedisConstants.CACHE_SHOP_TTL + RandomUtil.randomInt(0, 6);
         stringRedisTemplate.opsForValue().set(
                 key,
                 JSONUtil.toJsonStr(shop),
-                RedisConstants.CACHE_SHOP_TTL,
+                ttl,
                 TimeUnit.MINUTES
         );
-        // 6. 返回店铺
+        // 7. 返回店铺
         return Result.ok(shop);
     }
 
