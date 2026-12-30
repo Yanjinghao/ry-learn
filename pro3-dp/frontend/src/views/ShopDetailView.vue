@@ -106,7 +106,8 @@ export default {
     formatTime(v) {
       const b = new Date(v.beginTime)
       const e = new Date(v.endTime)
-      return b.getMonth() + 1 + '月' + b.getDate() + '日 ' + b.getHours() + ':' + this.formatMinutes(b.getMinutes()) + ' ~ ' + e.getHours() + ':' + this.formatMinutes(e.getMinutes())
+      const format = (d) => `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${this.formatMinutes(d.getMinutes())}`
+      return `${format(b)} ~ ${format(e)}`
     },
     formatMinutes(m) {
       if (m < 10) m = '0' + m
