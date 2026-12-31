@@ -8,7 +8,10 @@ import com.hmdp.mapper.VoucherOrderMapper;
 import com.hmdp.service.ISeckillVoucherService;
 import com.hmdp.service.IVoucherOrderService;
 import com.hmdp.utils.RedisIdWorker;
+import com.hmdp.utils.SimpleRedisLock;
 import com.hmdp.utils.UserHolder;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,8 +27,15 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     @Resource
     private RedisIdWorker redisIdWorker;
 
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+
+    // 注入自己的代理对象，通过它调用才能让事务生效
+    @Lazy
+    @Resource
+    private IVoucherOrderService proxy;
+
     @Override
-    @Transactional
     public Result seckillVoucher(Long voucherId) {
         // 1. 查询秒杀券
         SeckillVoucher voucher = seckillVoucherService.getById(voucherId);
@@ -44,7 +54,31 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         if (voucher.getStock() < 1) {
             return Result.fail("库存不足");
         }
-        // 4. 扣减库存，带上 stock > 0 条件防止超卖
+        // 4. 按用户 id 加锁
+        Long userId = UserHolder.getUser().getId();
+        SimpleRedisLock lock = new SimpleRedisLock("order:" + userId, stringRedisTemplate);
+        if (!lock.tryLock(10)) {
+            return Result.fail("不能重复下单");
+        }
+        try {
+            // 5. 通过代理对象调用，方法返回时事务已经提交
+            return proxy.createVoucherOrder(voucherId);
+        } finally {
+            // 6. 释放锁
+            lock.unlock();
+        }
+    }
+
+    @Override
+    @Transactional
+    public Result createVoucherOrder(Long voucherId) {
+        Long userId = UserHolder.getUser().getId();
+        // 1. 一人一单：查这个用户是否已经买过这张券
+        long count = query().eq("user_id", userId).eq("voucher_id", voucherId).count();
+        if (count > 0) {
+            return Result.fail("不能重复下单");
+        }
+        // 2. 扣减库存，带上 stock > 0 条件防止超卖
         boolean success = seckillVoucherService.update()
                 .setSql("stock = stock - 1")
                 .eq("voucher_id", voucherId)
@@ -53,14 +87,14 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         if (!success) {
             return Result.fail("库存不足");
         }
-        // 5. 创建订单
+        // 3. 创建订单
         VoucherOrder voucherOrder = new VoucherOrder();
         long orderId = redisIdWorker.nextId("order");
         voucherOrder.setId(orderId);
-        voucherOrder.setUserId(UserHolder.getUser().getId());
+        voucherOrder.setUserId(userId);
         voucherOrder.setVoucherId(voucherId);
         save(voucherOrder);
-        // 6. 返回订单 id，转成字符串避免前端丢失精度
+        // 4. 返回订单 id，转成字符串避免前端丢失精度
         return Result.ok(String.valueOf(orderId));
     }
 }
