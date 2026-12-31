@@ -18,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
 
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
+
 @Service
 public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, VoucherOrder> implements IVoucherOrderService {
 
@@ -34,6 +37,9 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     @Lazy
     @Resource
     private IVoucherOrderService proxy;
+
+    @Resource
+    private RedissonClient redissonClient;
 
     @Override
     public Result seckillVoucher(Long voucherId) {
@@ -55,9 +61,22 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             return Result.fail("库存不足");
         }
         // 4. 按用户 id 加锁
+        // Long userId = UserHolder.getUser().getId();
+        // SimpleRedisLock lock = new SimpleRedisLock("order:" + userId, stringRedisTemplate);
+        // if (!lock.tryLock(10)) {
+        //     return Result.fail("不能重复下单");
+        // }
+        // try {
+        //     // 5. 通过代理对象调用，方法返回时事务已经提交
+        //     return proxy.createVoucherOrder(voucherId);
+        // } finally {
+        //     // 6. 释放锁
+        //     lock.unlock();
+        // }
+        // 4. 按用户 id 加锁
         Long userId = UserHolder.getUser().getId();
-        SimpleRedisLock lock = new SimpleRedisLock("order:" + userId, stringRedisTemplate);
-        if (!lock.tryLock(10)) {
+        RLock lock = redissonClient.getLock("lock:order:" + userId);
+        if (!lock.tryLock()) {
             return Result.fail("不能重复下单");
         }
         try {
